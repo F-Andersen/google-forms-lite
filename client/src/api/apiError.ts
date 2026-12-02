@@ -26,14 +26,22 @@ export const isApiError = (error: unknown): error is ApiError =>
 export const isFieldErrors = (value: unknown): value is FieldErrors =>
   isRecord(value) && Object.values(value).every((message) => typeof message === 'string');
 
+const UNREACHABLE_MESSAGE = 'Cannot reach the API server. Is it running?';
+
+/** 502-504 come from a proxy (Vite in dev) that cannot reach the API. */
+const isUnreachable = (error: ApiError): boolean =>
+  error.kind === 'network' ||
+  (error.kind === 'http' &&
+    error.status !== undefined &&
+    error.status >= 502 &&
+    error.status <= 504);
+
 export const getErrorMessage = (
   error: QueryError | undefined,
   fallback = 'Something went wrong',
 ): string => {
   if (!error) return fallback;
-  if (isApiError(error)) {
-    return error.kind === 'network' ? 'Cannot reach the server. Is it running?' : error.message;
-  }
+  if (isApiError(error)) return isUnreachable(error) ? UNREACHABLE_MESSAGE : error.message;
   return error.message ?? fallback;
 };
 
