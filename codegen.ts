@@ -47,6 +47,26 @@ const config: CodegenConfig = {
         },
       },
     },
+    'client/src/api/generated.ts': {
+      documents: 'client/src/api/graphql/**/*.graphql',
+      plugins: [
+        { add: { content: sharedTypesImport } },
+        'typescript-operations',
+        'typescript-rtk-query',
+      ],
+      config: {
+        namespacedImportName: 'Types',
+        useTypeImports: true,
+        enumsAsConst: true,
+        strictScalars: true,
+        scalars: sharedScalars,
+        skipTypename: true,
+        documentMode: 'string',
+        importBaseApiFrom: './baseApi',
+        importBaseApiAlternateName: 'baseApi',
+        exportHooks: true,
+      },
+    },
   },
   hooks: {
     afterAllFileWrite: ['prettier --write'],
