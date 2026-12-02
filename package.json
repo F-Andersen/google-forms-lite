@@ -1,0 +1,42 @@
+{
+  "name": "google-forms-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simplified Google Forms clone: React + Redux Toolkit client, GraphQL server, shared typed contract",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "pnpm codegen && concurrently -k -n server,client -c blue,green \"pnpm --filter @forms/server dev\" \"pnpm --filter @forms/client dev\"",
+    "dev:server": "pnpm --filter @forms/server dev",
+    "dev:client": "pnpm --filter @forms/client dev",
+    "codegen": "graphql-codegen --config codegen.ts",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @forms/server start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/import-types-preset": "^5.0.0",
+    "@graphql-codegen/typescript": "^7.0.1",
+    "@graphql-codegen/typescript-operations": "^7.0.3",
+    "@graphql-codegen/typescript-resolvers": "^7.0.1",
+    "@graphql-codegen/typescript-rtk-query": "^5.0.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^16.0.0",
+    "graphql": "^16.15.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
