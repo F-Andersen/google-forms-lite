@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
+import { FormBuilderPage } from '../pages/FormBuilderPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RouteErrorPage } from '../pages/RouteErrorPage';
 import { AppLayout } from './AppLayout';
@@ -10,7 +11,10 @@ export const routeConfig: RouteObject[] = [
     path: routes.home,
     element: <AppLayout />,
     errorElement: <RouteErrorPage />,
-    children: [{ path: '*', element: <NotFoundPage /> }],
+    children: [
+      { path: routes.newForm, element: <FormBuilderPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
   },
 ];
 

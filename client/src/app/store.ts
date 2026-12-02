@@ -1,12 +1,13 @@
 import { combineSlices, configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { baseApi } from '../api/baseApi';
+import { formBuilderSlice } from '../features/formBuilder/model/formBuilderSlice';
 
 /**
  * Server state (forms list, current form, responses) lives in the RTK Query cache (`api`);
  * client-only state lives in feature slices.
  */
-export const rootReducer = combineSlices(baseApi);
+export const rootReducer = combineSlices(baseApi, formBuilderSlice);
 
 export type RootState = ReturnType<typeof rootReducer>;
 
