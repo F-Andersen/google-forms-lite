@@ -3,6 +3,8 @@ export type { ButtonProps, ButtonLinkProps, ButtonVariant } from './Button/Butto
 export { Choice } from './Choice/Choice';
 export { SelectField, TextAreaField, TextField } from './Field/Field';
 export type { SelectOption } from './Field/Field';
+export { Metrics } from './Metrics/Metrics';
+export type { Metric } from './Metrics/Metrics';
 export { Panel } from './Panel/Panel';
 export { PageHeader } from './PageHeader/PageHeader';
 export { EmptyState, ErrorState, LoadingState, StatusMessage } from './Status/Status';

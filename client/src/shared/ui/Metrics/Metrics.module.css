@@ -1,0 +1,36 @@
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 var(--s-5);
+  border-top: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-5) var(--s-3) 0;
+  margin-right: var(--s-5);
+  border-right: 1px solid var(--c-line);
+}
+
+.metric:last-child {
+  border-right: 0;
+}
+
+.label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.value {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
