@@ -1,15 +1,15 @@
-import { paths } from '../app/paths';
+import { paths } from './paths';
 import { ButtonLink, PageHeader } from '../shared/ui';
 
-export interface NotFoundPageProps {
+export interface NotFoundProps {
   title?: string;
   description?: string;
 }
 
-export const NotFoundPage = ({
+export const NotFound = ({
   title = 'Page not found',
   description = 'The address does not match any page.',
-}: NotFoundPageProps) => (
+}: NotFoundProps) => (
   <PageHeader
     eyebrow="Error 404"
     title={title}
