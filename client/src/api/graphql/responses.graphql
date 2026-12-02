@@ -1,0 +1,18 @@
+query FormResponses($formId: ID!) {
+  responses(formId: $formId) {
+    id
+    submittedAt
+    answers {
+      questionId
+      values
+    }
+  }
+}
+
+mutation SubmitResponse($formId: ID!, $answers: [AnswerInput!]!) {
+  submitResponse(formId: $formId, answers: $answers) {
+    id
+    formId
+    submittedAt
+  }
+}
