@@ -24,10 +24,17 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/import-types-preset": "^5.0.0",
+    "@graphql-codegen/typescript": "^7.0.1",
+    "@graphql-codegen/typescript-operations": "^7.0.3",
+    "@graphql-codegen/typescript-resolvers": "^7.0.1",
+    "@graphql-codegen/typescript-rtk-query": "^5.0.0",
     "concurrently": "^10.1.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.0.0",
     "globals": "^16.0.0",
+    "graphql": "^16.15.0",
     "prettier": "^3.6.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0"
