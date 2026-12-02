@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { GRAPHQL_ENDPOINT, createApp } from './app';
 
-const port = Number(process.env.PORT ?? 4000);
+// API_PORT rather than PORT: dev tools often export PORT for the front-end dev server.
+const port = Number(process.env.API_PORT ?? 4000);
 const seed = process.env.SEED !== 'false';
 
 const yoga = createApp({ seed });

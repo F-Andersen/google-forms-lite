@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:4000';
+const apiTarget =
+  process.env.API_PROXY_TARGET ?? `http://localhost:${process.env.API_PORT ?? 4000}`;
 
 export default defineConfig({
   plugins: [react()],
