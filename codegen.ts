@@ -11,6 +11,9 @@ const sharedScalars = {
   DateTime: 'string',
 };
 
+/** Generated server/client code references the shared base types through this namespace. */
+const sharedTypesImport = "import type * as Types from '@forms/shared';";
+
 const config: CodegenConfig = {
   schema: 'shared/src/schema.ts',
   ignoreNoDocuments: true,
@@ -22,6 +25,26 @@ const config: CodegenConfig = {
         useTypeImports: true,
         strictScalars: true,
         scalars: sharedScalars,
+      },
+    },
+    'server/src/generated/resolvers.ts': {
+      plugins: [{ add: { content: sharedTypesImport } }, 'typescript-resolvers'],
+      config: {
+        namespacedImportName: 'Types',
+        useTypeImports: true,
+        enumsAsConst: true,
+        strictScalars: true,
+        scalars: sharedScalars,
+        useIndexSignature: false,
+        contextType: '../context#GraphQLContext',
+        // Resolvers receive storage records, not GraphQL shapes; computed fields are resolved separately.
+        mappers: {
+          Option: '../models#OptionRecord',
+          Question: '../models#QuestionRecord',
+          Form: '../models#FormRecord',
+          Response: '../models#ResponseRecord',
+          Answer: '../models#AnswerParent',
+        },
       },
     },
   },
