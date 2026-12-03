@@ -194,10 +194,9 @@ Everything needed to continue work on another machine or in a new AI-assistant s
 
 - All features from the task are done and merged into `develop`; `pnpm check` and `pnpm build` pass
   (45 tests). Verified manually in the browser, including 375 px width.
-- `main` contains only the initial commit. **No release has been made yet** and no tag exists.
-- Next steps:
-  1. create the GitHub repository and push `main` + `develop`;
-  2. `release/1.0.0` from `develop` → merge into `main` (`--no-ff`) and `develop`, tag `v1.0.0` on `main`.
+- Repository: https://github.com/F-Andersen/google-forms-lite (`main` and `develop` are pushed).
+- Released **v1.0.0**: `release/1.0.0` merged into `main` (tag `v1.0.0`) and back into `develop`.
+- New work starts from `develop` on a `feature/*` branch.
 
 ### Setting up on a new machine (macOS / Linux / Windows)
 
