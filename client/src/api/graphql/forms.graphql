@@ -1,0 +1,39 @@
+fragment QuestionFields on Question {
+  id
+  type
+  title
+  required
+  options {
+    id
+    label
+  }
+}
+
+fragment FormSummary on Form {
+  id
+  title
+  description
+  responseCount
+  createdAt
+}
+
+query Forms {
+  forms {
+    ...FormSummary
+  }
+}
+
+query Form($id: ID!) {
+  form(id: $id) {
+    ...FormSummary
+    questions {
+      ...QuestionFields
+    }
+  }
+}
+
+mutation CreateForm($title: String!, $description: String, $questions: [QuestionInput!]) {
+  createForm(title: $title, description: $description, questions: $questions) {
+    ...FormSummary
+  }
+}
