@@ -1,7 +1,7 @@
-import { QuestionType } from '@forms/shared';
+import { LIMITS, QuestionType } from '@forms/shared';
 import { describe, expect, it } from 'vitest';
 import { makeStore } from '../../../app/store';
-import { formBuilderActions as actions } from './formBuilderSlice';
+import { formBuilderActions as actions, formBuilderSlice } from './formBuilderSlice';
 import {
   selectBuilderErrors,
   selectCreateFormVariables,
@@ -58,6 +58,22 @@ describe('formBuilder slice', () => {
       QuestionType.Date,
       QuestionType.Date,
     ]);
+  });
+
+  it('never grows the draft past the shared question and option limits', () => {
+    const { store, builder } = setup();
+    for (let i = 0; i < LIMITS.questionsMax; i += 1) {
+      store.dispatch(actions.questionAdded(QuestionType.Checkbox));
+    }
+    const first = builder().questions[0]?.id ?? '';
+    store.dispatch(actions.questionAdded(QuestionType.Text));
+    store.dispatch(actions.questionDuplicated(first));
+
+    expect(builder().questions).toHaveLength(LIMITS.questionsMax);
+    expect(formBuilderSlice.selectors.selectCanAddQuestion(store.getState())).toBe(false);
+
+    for (let i = 0; i < LIMITS.optionsMax; i += 1) store.dispatch(actions.optionAdded(first));
+    expect(builder().questions[0]?.options).toHaveLength(LIMITS.optionsMax);
   });
 
   it('maps the draft to createForm variables, sending options only for choice questions', () => {

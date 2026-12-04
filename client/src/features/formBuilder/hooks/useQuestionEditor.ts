@@ -1,4 +1,4 @@
-import { QUESTION_TYPES, QUESTION_TYPE_LABELS, isChoiceQuestionType } from '@forms/shared';
+import { LIMITS, QUESTION_TYPES, QUESTION_TYPE_LABELS, isChoiceQuestionType } from '@forms/shared';
 import type { QuestionType } from '@forms/shared';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { SelectOption } from '../../../shared/ui';
@@ -15,6 +15,7 @@ export const useQuestionEditor = (id: string) => {
   const question = useAppSelector((state) => selectQuestionById(state, id));
   const index = useAppSelector((state) => selectQuestionIndex(state, id));
   const total = useAppSelector(formBuilderSlice.selectors.selectQuestionCount);
+  const canDuplicate = useAppSelector(formBuilderSlice.selectors.selectCanAddQuestion);
   const errors = useAppSelector((state) => selectQuestionErrors(state, id));
   const a = formBuilderActions;
 
@@ -25,6 +26,8 @@ export const useQuestionEditor = (id: string) => {
     isChoice: question ? isChoiceQuestionType(question.type) : false,
     canMoveUp: index > 0,
     canMoveDown: index < total - 1,
+    canDuplicate,
+    canAddOption: (question?.options.length ?? 0) < LIMITS.optionsMax,
     canRemoveOption: (question?.options.length ?? 0) > 1,
 
     setTitle: (title: string) => dispatch(a.questionTitleChanged({ id, title })),
