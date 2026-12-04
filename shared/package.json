@@ -1,6 +1,6 @@
 {
   "name": "@forms/shared",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "GraphQL contract (SDL + generated types) and validation rules shared by client and server",
   "type": "module",

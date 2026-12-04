@@ -1,12 +1,12 @@
 {
   "name": "google-forms-lite",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Simplified Google Forms clone: React + Redux Toolkit client, GraphQL server, shared typed contract",
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=20.19"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "pnpm codegen && concurrently -k -n server,client -c blue,green \"pnpm --filter @forms/server dev\" \"pnpm --filter @forms/client dev\"",

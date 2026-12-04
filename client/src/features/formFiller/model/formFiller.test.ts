@@ -34,6 +34,8 @@ describe('formFiller slice', () => {
       formId: 'form-2',
       values: {},
       showErrors: false,
+      pendingFormIds: [],
+      lastSubmission: null,
     });
   });
 

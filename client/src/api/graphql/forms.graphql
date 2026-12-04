@@ -23,9 +23,12 @@ query Forms {
   }
 }
 
+# Only the definition, which never changes once created: nothing has to refetch it after a response.
 query Form($id: ID!) {
   form(id: $id) {
-    ...FormSummary
+    id
+    title
+    description
     questions {
       ...QuestionFields
     }

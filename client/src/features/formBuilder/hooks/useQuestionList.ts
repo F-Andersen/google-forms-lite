@@ -10,6 +10,7 @@ export const useQuestionList = () => {
   const dispatch = useAppDispatch();
   const questionIds = useAppSelector(formBuilderSlice.selectors.selectQuestionIds, shallowEqual);
   const listError = useAppSelector(selectVisibleBuilderErrors).questions;
+  const canAddQuestion = useAppSelector(formBuilderSlice.selectors.selectCanAddQuestion);
 
   const drag = useDragReorder((from, to) =>
     dispatch(formBuilderActions.questionMoved({ from, to })),
@@ -19,6 +20,7 @@ export const useQuestionList = () => {
     questionIds,
     listError,
     drag,
+    canAddQuestion,
     addQuestion: (type: QuestionType) => dispatch(formBuilderActions.questionAdded(type)),
   };
 };

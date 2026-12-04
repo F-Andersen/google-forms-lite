@@ -6,7 +6,7 @@ import styles from './FormBuilder.module.css';
 import { QuestionEditor } from './QuestionEditor';
 
 export const QuestionList = () => {
-  const { questionIds, listError, drag, addQuestion } = useQuestionList();
+  const { questionIds, listError, drag, canAddQuestion, addQuestion } = useQuestionList();
 
   return (
     <>
@@ -36,7 +36,7 @@ export const QuestionList = () => {
           {listError}
         </p>
       )}
-      <AddQuestionBar onAdd={addQuestion} />
+      <AddQuestionBar onAdd={addQuestion} disabled={!canAddQuestion} />
     </>
   );
 };

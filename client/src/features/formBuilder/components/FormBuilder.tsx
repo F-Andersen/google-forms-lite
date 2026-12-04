@@ -16,8 +16,10 @@ export const FormBuilder = () => {
 
   return (
     <form className={styles.builder} onSubmit={save} noValidate aria-label="Form builder">
-      <FormMetaEditor />
-      <QuestionList />
+      <fieldset className={styles.draftFields} disabled={isSaving}>
+        <FormMetaEditor />
+        <QuestionList />
+      </fieldset>
       {errorMessage && <StatusMessage tone="error">{errorMessage}</StatusMessage>}
       <SaveBar questionCount={questionCount} isSaving={isSaving} onDiscard={discardDraft} />
     </form>

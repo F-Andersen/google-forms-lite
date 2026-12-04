@@ -1,35 +1,31 @@
 import { api } from './generated';
-import type { FormQuery, FormResponsesQuery, FormsQuery } from './generated';
+import type { FormResponsesQuery, FormsQuery } from './generated';
 
 const FORM_LIST = { type: 'Form', id: 'LIST' } as const;
+const formTag = (id: string) => ({ type: 'Form', id }) as const;
+const responsesTag = (formId: string) => ({ type: 'Response', id: formId }) as const;
 
 /**
- * Cache policy on top of the generated endpoints:
+ * Cache policy on top of the generated endpoints. Mutations invalidate only when they succeed,
+ * so a rejected request never drops or refetches cached data:
  *  - creating a form refreshes the list;
- *  - submitting a response refreshes that form's responses and the list (response counts).
+ *  - submitting a response refreshes that form's responses and its list row (`responseCount`).
+ * The `Form` query holds only the form definition, which never changes, so it provides no tags.
  */
 export const formsApi = api.enhanceEndpoints({
   endpoints: {
     Forms: {
-      providesTags: (result) => [
-        FORM_LIST,
-        ...(result?.forms.map(({ id }) => ({ type: 'Form' as const, id })) ?? []),
-      ],
-    },
-    Form: {
-      providesTags: (_result, _error, { id }) => [{ type: 'Form', id }],
+      providesTags: (result) => [FORM_LIST, ...(result?.forms.map(({ id }) => formTag(id)) ?? [])],
     },
     FormResponses: {
-      providesTags: (_result, _error, { formId }) => [{ type: 'Response', id: formId }],
+      providesTags: (_result, _error, { formId }) => [responsesTag(formId)],
     },
     CreateForm: {
-      invalidatesTags: [FORM_LIST],
+      invalidatesTags: (result) => (result ? [FORM_LIST] : []),
     },
     SubmitResponse: {
-      invalidatesTags: (_result, _error, { formId }) => [
-        { type: 'Response', id: formId },
-        FORM_LIST,
-      ],
+      invalidatesTags: (result, _error, { formId }) =>
+        result ? [responsesTag(formId), formTag(formId)] : [],
     },
   },
 });
@@ -45,10 +41,9 @@ export const {
 export type {
   CreateFormMutationVariables,
   QuestionFieldsFragment as FormQuestion,
+  SubmitResponseMutationVariables,
 } from './generated';
 
-/** A form with its questions, as returned by the `Form` query. */
-export type FormDetails = NonNullable<FormQuery['form']>;
 /** A single response, as returned by the `FormResponses` query. */
 export type FormResponse = FormResponsesQuery['responses'][number];
 /** A form row on the home page. */

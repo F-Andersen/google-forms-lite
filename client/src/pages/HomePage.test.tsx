@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockGraphql, renderApp } from '../test/renderApp';
+import { mockGraphql } from '../test/mockGraphql';
+import { renderApp } from '../test/renderApp';
 
 const forms = [
   {
