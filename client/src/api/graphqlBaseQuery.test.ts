@@ -79,4 +79,21 @@ describe('graphqlBaseQuery', () => {
       error: { kind: 'http', status: 502, message: 'Server error (502)' },
     });
   });
+
+  it('never reports success for a failed HTTP status or a response without data', async () => {
+    mockFetch(json({ data: null }, 500));
+    await expect(query(request, api, {})).resolves.toEqual({
+      error: { kind: 'http', status: 500, message: 'Server error (500)' },
+    });
+
+    mockFetch(json({ data: null }));
+    await expect(query(request, api, {})).resolves.toEqual({
+      error: { kind: 'parse', message: 'Unexpected server response' },
+    });
+
+    mockFetch(json({ errors: 'Boom' }));
+    await expect(query(request, api, {})).resolves.toEqual({
+      error: { kind: 'parse', message: 'Unexpected server response' },
+    });
+  });
 });

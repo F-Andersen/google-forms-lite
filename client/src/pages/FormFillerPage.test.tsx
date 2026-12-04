@@ -1,8 +1,10 @@
 import { QuestionType } from '@forms/shared';
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockGraphql, renderApp } from '../test/renderApp';
+import { deferred, mockGraphql } from '../test/mockGraphql';
+import type { GraphqlBody, GraphqlCall } from '../test/mockGraphql';
+import { renderApp, settleMutations } from '../test/renderApp';
 
 const form = {
   id: 'f1',
@@ -36,6 +38,24 @@ const form = {
   ],
 };
 
+const otherForm = {
+  ...form,
+  id: 'f2',
+  title: 'Other survey',
+  questions: [
+    { id: 'b1', type: QuestionType.Text, title: 'Comment', required: false, options: [] },
+  ],
+};
+
+const submitted = {
+  data: { submitResponse: { id: 'r1', formId: 'f1', submittedAt: form.createdAt } },
+};
+
+const requestedFormId = ({ variables }: GraphqlCall): unknown =>
+  typeof variables === 'object' && variables !== null && 'id' in variables
+    ? variables.id
+    : undefined;
+
 describe('FormFillerPage', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -44,9 +64,7 @@ describe('FormFillerPage', () => {
   it('validates required answers, submits and shows success feedback', async () => {
     const user = userEvent.setup();
     const calls = mockGraphql(({ operationName }) =>
-      operationName === 'SubmitResponse'
-        ? { data: { submitResponse: { id: 'r1', formId: 'f1', submittedAt: form.createdAt } } }
-        : { data: { form } },
+      operationName === 'SubmitResponse' ? submitted : { data: { form } },
     );
     renderApp('/forms/f1/fill');
 
@@ -91,11 +109,113 @@ describe('FormFillerPage', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(await screen.findByText('Form "f1" not found')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Ann');
+    expect(screen.getByRole('textbox', { name: /Name/ })).toBeEnabled();
   });
 
   it('renders a not-found state for an unknown form', async () => {
     mockGraphql(() => ({ data: { form: null } }));
     renderApp('/forms/missing/fill');
     expect(await screen.findByRole('heading', { name: 'Form not found' })).toBeInTheDocument();
+  });
+
+  it('does not submit again when the page is reopened while a submission is in flight', async () => {
+    const user = userEvent.setup();
+    const response = deferred<GraphqlBody>();
+    const calls = mockGraphql((call) => {
+      if (call.operationName === 'SubmitResponse') return response.promise;
+      if (call.operationName === 'Forms') return { data: { forms: [] } };
+      return { data: { form: requestedFormId(call) === 'f2' ? otherForm : form } };
+    });
+    const { router, store } = renderApp('/forms/f1/fill');
+
+    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await act(() => router.navigate('/'));
+    await act(() => router.navigate('/forms/f2/fill'));
+    await screen.findByRole('heading', { name: 'Other survey' });
+    await act(() => router.navigate('/forms/f1/fill'));
+
+    expect(await screen.findByRole('button', { name: 'Submitting…' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /Name/ })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('form', { name: 'Survey' }));
+    expect(calls.filter((call) => call.operationName === 'SubmitResponse')).toHaveLength(1);
+
+    await act(async () => {
+      response.resolve(submitted);
+      await settleMutations(store);
+    });
+    expect(screen.getByText('Form submitted successfully. Thank you!')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Submit another response' }));
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+  });
+
+  it('starts a fresh visit after a submitted response', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) => {
+      if (operationName === 'SubmitResponse') return submitted;
+      if (operationName === 'Forms') return { data: { forms: [] } };
+      return { data: { form } };
+    });
+    const { router } = renderApp('/forms/f1/fill');
+
+    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Form submitted successfully. Thank you!')).toBeInTheDocument();
+
+    await act(() => router.navigate('/'));
+    await act(() => router.navigate('/forms/f1/fill'));
+    expect(await screen.findByRole('textbox', { name: /Name/ })).toHaveValue('');
+    expect(screen.queryByText('Form submitted successfully. Thank you!')).not.toBeInTheDocument();
+  });
+
+  it('shows server field errors until the rejected answer changes', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) =>
+      operationName === 'SubmitResponse'
+        ? {
+            data: null,
+            errors: [
+              {
+                message: 'Response is invalid',
+                extensions: { code: 'BAD_USER_INPUT', fieldErrors: { q1: 'Name is taken' } },
+              },
+            ],
+          }
+        : { data: { form } },
+    );
+    renderApp('/forms/f1/fill');
+
+    const name = await screen.findByRole('textbox', { name: /Name/ });
+    await user.type(name, 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(await screen.findByText('Response is invalid')).toBeInTheDocument();
+    expect(screen.getByText('Name is taken')).toBeInTheDocument();
+    await user.type(name, 'a');
+    expect(screen.queryByText('Name is taken')).not.toBeInTheDocument();
+  });
+
+  it('keeps the answers of another form when an earlier submission completes', async () => {
+    const user = userEvent.setup();
+    const response = deferred<GraphqlBody>();
+    mockGraphql((call) => {
+      if (call.operationName === 'SubmitResponse') return response.promise;
+      return { data: { form: requestedFormId(call) === 'f2' ? otherForm : form } };
+    });
+    const { router, store } = renderApp('/forms/f1/fill');
+
+    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await act(() => router.navigate('/forms/f2/fill'));
+    await user.type(await screen.findByRole('textbox', { name: /Comment/ }), 'Kept');
+
+    await act(async () => {
+      response.resolve(submitted);
+      await settleMutations(store);
+    });
+    expect(screen.getByRole('textbox', { name: /Comment/ })).toHaveValue('Kept');
   });
 });

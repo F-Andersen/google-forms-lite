@@ -47,12 +47,7 @@ export const OptionsEditor = ({ question, editor }: OptionsEditorProps) => {
           {editor.errors.options}
         </p>
       )}
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={editor.addOption}
-        disabled={question.options.length >= LIMITS.optionsMax}
-      >
+      <Button size="sm" variant="ghost" onClick={editor.addOption} disabled={!editor.canAddOption}>
         + Add option
       </Button>
     </fieldset>

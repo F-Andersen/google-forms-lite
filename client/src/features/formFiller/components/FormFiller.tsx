@@ -69,6 +69,7 @@ export const FormFiller = ({ formId }: { formId: string }) => {
               question={question}
               index={index}
               error={filler.errors[question.id]}
+              disabled={filler.isSubmitting}
             />
           ))}
         </div>

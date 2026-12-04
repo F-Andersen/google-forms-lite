@@ -1,12 +1,12 @@
-import { useCallback, useState } from 'react';
-import type { DragEvent, HTMLAttributes } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { DragEvent, HTMLAttributes, PointerEvent } from 'react';
 
 type ItemProps = Pick<
   HTMLAttributes<HTMLElement>,
   'onDragStart' | 'onDragOver' | 'onDrop' | 'onDragEnd'
 > & { draggable: boolean };
 
-type HandleProps = Pick<HTMLAttributes<HTMLElement>, 'onPointerDown' | 'onPointerUp'>;
+type HandleProps = Pick<HTMLAttributes<HTMLElement>, 'onPointerDown'>;
 
 export interface DragReorder {
   getItemProps: (index: number) => ItemProps;
@@ -17,7 +17,7 @@ export interface DragReorder {
 
 /**
  * Native HTML5 drag-and-drop reordering for a vertical list.
- * An item becomes draggable only while its handle is pressed, so text inputs
+ * An item becomes draggable only while its handle is held with the primary button, so text inputs
  * inside the item keep normal mouse selection. Keyboard users reorder with explicit buttons.
  */
 export const useDragReorder = (onMove: (from: number, to: number) => void): DragReorder => {
@@ -31,9 +31,19 @@ export const useDragReorder = (onMove: (from: number, to: number) => void): Drag
     setOverIndex(null);
   }, []);
 
+  // Released anywhere, not only over the handle; a started drag ends through onDragEnd instead.
+  const isArmed = armedIndex !== null;
+  useEffect(() => {
+    if (!isArmed) return;
+    const disarm = () => setArmedIndex(null);
+    window.addEventListener('pointerup', disarm);
+    return () => window.removeEventListener('pointerup', disarm);
+  }, [isArmed]);
+
   const getHandleProps = (index: number): HandleProps => ({
-    onPointerDown: () => setArmedIndex(index),
-    onPointerUp: () => setArmedIndex(null),
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button === 0) setArmedIndex(index);
+    },
   });
 
   const getItemProps = (index: number): ItemProps => ({

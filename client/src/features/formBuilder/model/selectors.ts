@@ -1,12 +1,14 @@
-import { validateFormInput } from '@forms/shared';
+import { hasErrors, validateFormInput } from '@forms/shared';
 import type { FieldErrors } from '@forms/shared';
 import { createSelector } from '@reduxjs/toolkit';
+import { getFieldErrors } from '../../../api/apiError';
 import type { RootState } from '../../../app/store';
+import { isJsonEqual } from '../../../shared/lib/equal';
 import { formBuilderSlice } from './formBuilderSlice';
 import { draftToCreateFormVariables, pickQuestionErrors } from './mappers';
 import type { DraftQuestion, QuestionFieldErrors } from './types';
 
-const { selectBuilderState } = formBuilderSlice.selectors;
+const { selectBuilderState, selectLastSave } = formBuilderSlice.selectors;
 
 export const selectCreateFormVariables = createSelector(
   [
@@ -24,9 +26,27 @@ export const selectBuilderErrors = createSelector([selectCreateFormVariables], (
 
 const NO_ERRORS: FieldErrors = {};
 
-/** Errors are revealed only after the first save attempt, then update live. */
-export const selectVisibleBuilderErrors = (state: RootState): FieldErrors =>
-  selectBuilderState(state).showErrors ? selectBuilderErrors(state) : NO_ERRORS;
+/**
+ * Field errors from a rejected save, only while the draft is exactly what the server rejected:
+ * their keys are index based, so after any edit they may point at the wrong field.
+ */
+const selectServerFieldErrors = createSelector(
+  [selectCreateFormVariables, selectLastSave],
+  (variables, lastSave): FieldErrors =>
+    lastSave?.status === 'failed' && isJsonEqual(lastSave.variables, variables)
+      ? getFieldErrors(lastSave.error)
+      : NO_ERRORS,
+);
+
+/**
+ * Errors are revealed only after the first save attempt, then update live.
+ * Server field errors are a fallback: the shared rules normally catch everything first.
+ */
+export const selectVisibleBuilderErrors = (state: RootState): FieldErrors => {
+  if (!selectBuilderState(state).showErrors) return NO_ERRORS;
+  const localErrors = selectBuilderErrors(state);
+  return hasErrors(localErrors) ? localErrors : selectServerFieldErrors(state);
+};
 
 export const selectQuestionById = (state: RootState, id: string): DraftQuestion | undefined =>
   selectBuilderState(state).questions.find((question) => question.id === id);

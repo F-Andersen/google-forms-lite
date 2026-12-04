@@ -8,7 +8,7 @@ import { OptionsEditor } from './OptionsEditor';
 
 const ANSWER_PREVIEW: Partial<Record<QuestionType, string>> = {
   [QuestionType.Text]: 'Short answer text',
-  [QuestionType.Date]: 'DD / MM / YYYY',
+  [QuestionType.Date]: 'Respondent picks a date · DD / MM / YYYY',
 };
 
 export interface QuestionEditorProps {
@@ -97,7 +97,12 @@ export const QuestionEditor = ({ id, handleProps }: QuestionEditorProps) => {
             onChange={editor.toggleRequired}
           />
           <div className={styles.footerActions}>
-            <Button size="sm" variant="ghost" onClick={editor.duplicate}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!editor.canDuplicate}
+              onClick={editor.duplicate}
+            >
               Duplicate
             </Button>
             <Button size="sm" variant="danger" onClick={editor.remove}>
