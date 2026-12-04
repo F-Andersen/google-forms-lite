@@ -145,8 +145,57 @@ describe('FormFillerPage', () => {
       response.resolve(submitted);
       await settleMutations(store);
     });
+    expect(screen.getByText('Form submitted successfully. Thank you!')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Submit another response' }));
     expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+  });
+
+  it('starts a fresh visit after a submitted response', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) => {
+      if (operationName === 'SubmitResponse') return submitted;
+      if (operationName === 'Forms') return { data: { forms: [] } };
+      return { data: { form } };
+    });
+    const { router } = renderApp('/forms/f1/fill');
+
+    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('Form submitted successfully. Thank you!')).toBeInTheDocument();
+
+    await act(() => router.navigate('/'));
+    await act(() => router.navigate('/forms/f1/fill'));
+    expect(await screen.findByRole('textbox', { name: /Name/ })).toHaveValue('');
+    expect(screen.queryByText('Form submitted successfully. Thank you!')).not.toBeInTheDocument();
+  });
+
+  it('shows server field errors until the rejected answer changes', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) =>
+      operationName === 'SubmitResponse'
+        ? {
+            data: null,
+            errors: [
+              {
+                message: 'Response is invalid',
+                extensions: { code: 'BAD_USER_INPUT', fieldErrors: { q1: 'Name is taken' } },
+              },
+            ],
+          }
+        : { data: { form } },
+    );
+    renderApp('/forms/f1/fill');
+
+    const name = await screen.findByRole('textbox', { name: /Name/ });
+    await user.type(name, 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(await screen.findByText('Response is invalid')).toBeInTheDocument();
+    expect(screen.getByText('Name is taken')).toBeInTheDocument();
+    await user.type(name, 'a');
+    expect(screen.queryByText('Name is taken')).not.toBeInTheDocument();
   });
 
   it('keeps the answers of another form when an earlier submission completes', async () => {

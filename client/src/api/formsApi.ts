@@ -38,7 +38,11 @@ export const {
   useSubmitResponseMutation,
 } = formsApi;
 
-export type { QuestionFieldsFragment as FormQuestion } from './generated';
+export type {
+  CreateFormMutationVariables,
+  QuestionFieldsFragment as FormQuestion,
+  SubmitResponseMutationVariables,
+} from './generated';
 
 /** A single response, as returned by the `FormResponses` query. */
 export type FormResponse = FormResponsesQuery['responses'][number];

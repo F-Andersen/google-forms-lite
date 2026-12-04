@@ -109,7 +109,8 @@ must change, on both sides.
 
 `shared` also holds the **validation rules**. The builder and the filler run exactly the same functions the
 server runs, so the user sees errors instantly, and the server still stays the authority. Server field errors
-use the same keys; the filler falls back to them per question, the builder shows the server's message.
+use the same keys, so both the builder and the filler map them back onto fields as a fallback, for as long as the
+input is exactly what the server rejected.
 
 ### GraphQL schema
 
@@ -152,6 +153,8 @@ test gets a fresh store with predictable ids and clock.
 - **Save and submit state lives next to the draft.** The builder tracks the pending save, and the filler tracks
   pending submissions by form ID across navigation. Fields stay disabled while their request is pending.
   The builder clears a saved draft. The filler clears answers only when the submitted form is still current.
+  The outcome (confirmation or error) is stored there too, so a page reopened mid-request still shows it;
+  a new visit starts without the outcome of an earlier one.
 - **Components hold almost no logic.** Each feature has `model/` (slice, memoized selectors, pure mappers and view
   models), `hooks/` (connect store + API and hand the UI ready values and callbacks) and `components/` (markup).
   Pages only compose features.
@@ -184,7 +187,8 @@ without horizontal scrolling (the register table turns into stacked rows).
 - `client` — base query error mapping, cache tags after successful and failed mutations, builder and filler
   slices with their selectors, response view models, and page-level tests that render the real router + store
   against a stubbed `fetch` (register; build → validate → save; fill → validate → submit → success; responses
-  summary and paging; no second save / submission after reopening a page mid-request; a late response does not
+  summary and paging; no second save / submission after reopening a page mid-request, and its outcome shown
+  there; server field errors on fields; a late response does not
   clear another form).
 
 ## Known limitations

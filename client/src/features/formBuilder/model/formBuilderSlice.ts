@@ -11,6 +11,7 @@ export const initialFormBuilderState: FormBuilderState = {
   questions: [],
   showErrors: false,
   isSaving: false,
+  lastSave: null,
 };
 
 const defaultOptionLabel = (position: number) => `Option ${position}`;
@@ -124,6 +125,11 @@ export const formBuilderSlice = createSlice({
     saveAttempted(state) {
       state.showErrors = true;
     },
+    /** A new visit to the builder starts without the notice or error of an earlier one. */
+    builderOpened(state) {
+      state.lastSave = null;
+    },
+    /** "Discard" and "Create another": an empty draft. */
     builderReset() {
       return initialFormBuilderState;
     },
@@ -133,10 +139,23 @@ export const formBuilderSlice = createSlice({
     builder
       .addMatcher(CreateForm.matchPending, (state) => {
         state.isSaving = true;
+        state.lastSave = null;
       })
-      .addMatcher(CreateForm.matchFulfilled, () => initialFormBuilderState)
-      .addMatcher(CreateForm.matchRejected, (state) => {
+      .addMatcher(CreateForm.matchFulfilled, (_state, { payload }) => ({
+        ...initialFormBuilderState,
+        lastSave: {
+          status: 'created',
+          form: { id: payload.createForm.id, title: payload.createForm.title },
+        },
+      }))
+      .addMatcher(CreateForm.matchRejected, (state, action) => {
         state.isSaving = false;
+        state.showErrors = true;
+        state.lastSave = {
+          status: 'failed',
+          error: action.payload ?? action.error,
+          variables: action.meta.arg.originalArgs,
+        };
       });
   },
   selectors: {
@@ -144,6 +163,10 @@ export const formBuilderSlice = createSlice({
     selectQuestionIds: (state) => state.questions.map((question) => question.id),
     selectQuestionCount: (state) => state.questions.length,
     selectIsSaving: (state) => state.isSaving,
+    selectLastSave: (state) => state.lastSave,
+    selectCreatedForm: (state) =>
+      state.lastSave?.status === 'created' ? state.lastSave.form : null,
+    selectSaveError: (state) => (state.lastSave?.status === 'failed' ? state.lastSave.error : null),
   },
 });
 

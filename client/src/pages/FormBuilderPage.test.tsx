@@ -79,7 +79,54 @@ describe('FormBuilderPage', () => {
       response.resolve(created);
       await settleMutations(store);
     });
+    expect(screen.getByText(/was created and is ready/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create another' }));
     expect(screen.getByRole('textbox', { name: /Form title/ })).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Save form' })).toBeEnabled();
+  });
+
+  it('starts a fresh visit after a saved form', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) =>
+      operationName === 'CreateForm' ? created : { data: { forms: [] } },
+    );
+    const { router } = renderApp('/forms/new');
+
+    await fillDraft(user);
+    await user.click(screen.getByRole('button', { name: 'Save form' }));
+    expect(await screen.findByText(/was created and is ready/)).toBeInTheDocument();
+
+    await act(() => router.navigate('/'));
+    await act(() => router.navigate('/forms/new'));
+    expect(screen.getByRole('textbox', { name: /Form title/ })).toHaveValue('');
+    expect(screen.queryByText(/was created and is ready/)).not.toBeInTheDocument();
+  });
+
+  it('shows server field errors until the rejected draft changes', async () => {
+    const user = userEvent.setup();
+    mockGraphql(() => ({
+      data: null,
+      errors: [
+        {
+          message: 'Form is invalid',
+          extensions: {
+            code: 'BAD_USER_INPUT',
+            fieldErrors: { 'questions.0.title': 'Title is reserved' },
+          },
+        },
+      ],
+    }));
+    renderApp('/forms/new');
+
+    await fillDraft(user);
+    await user.click(screen.getByRole('button', { name: 'Save form' }));
+
+    expect(await screen.findByText('Form is invalid')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Question/ })).toHaveAccessibleDescription(
+      'Title is reserved',
+    );
+    await user.type(screen.getByRole('textbox', { name: /^Question/ }), 's');
+    expect(screen.queryByText('Title is reserved')).not.toBeInTheDocument();
   });
 });

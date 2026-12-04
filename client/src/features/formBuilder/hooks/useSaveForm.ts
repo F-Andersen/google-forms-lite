@@ -1,4 +1,5 @@
 import { hasErrors } from '@forms/shared';
+import { useLayoutEffect } from 'react';
 import type { FormEvent } from 'react';
 import { getErrorMessage } from '../../../api/apiError';
 import { useCreateFormMutation } from '../../../api/formsApi';
@@ -7,19 +8,27 @@ import { focusFirstInvalidField } from '../../../shared/lib/focus';
 import { formBuilderActions, formBuilderSlice } from '../model/formBuilderSlice';
 import { selectBuilderErrors, selectCreateFormVariables } from '../model/selectors';
 
-const { selectIsSaving, selectQuestionCount } = formBuilderSlice.selectors;
+const { selectCreatedForm, selectIsSaving, selectQuestionCount, selectSaveError } =
+  formBuilderSlice.selectors;
 
 /**
  * Save flow: validate locally with the shared rules -> createForm mutation.
- * The slice clears the draft once the server accepts it; the created form stays in the
- * mutation result to render the confirmation screen.
+ * The outcome (created form or error) is kept in the slice, so a builder reopened while
+ * the request is in flight still shows the confirmation or the error when it ends.
  */
 export const useSaveForm = () => {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const questionCount = useAppSelector(selectQuestionCount);
   const isSaving = useAppSelector(selectIsSaving);
-  const [createForm, { data, error, reset }] = useCreateFormMutation();
+  const createdForm = useAppSelector(selectCreatedForm);
+  const saveError = useAppSelector(selectSaveError);
+  const [createForm] = useCreateFormMutation();
+
+  // Layout effect: a notice left over from an earlier visit is cleared before it is painted.
+  useLayoutEffect(() => {
+    dispatch(formBuilderActions.builderOpened());
+  }, [dispatch]);
 
   const save = (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
@@ -35,17 +44,16 @@ export const useSaveForm = () => {
     void createForm(selectCreateFormVariables(state));
   };
 
+  const reset = () => dispatch(formBuilderActions.builderReset());
+
   return {
     save,
     isSaving,
-    errorMessage: error ? getErrorMessage(error, 'Could not save the form') : null,
-    createdForm: data?.createForm ?? null,
+    errorMessage: saveError ? getErrorMessage(saveError, 'Could not save the form') : null,
+    createdForm,
     questionCount,
     /** Back to an empty builder after a successful save. */
     startNew: reset,
-    discardDraft: () => {
-      dispatch(formBuilderActions.builderReset());
-      reset();
-    },
+    discardDraft: reset,
   };
 };
