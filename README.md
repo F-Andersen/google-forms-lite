@@ -185,11 +185,11 @@ without horizontal scrolling (the register table turns into stacked rows).
 - `server` — the API end to end through `yoga.fetch`: create / list / get, field errors, `NOT_FOUND`,
   answer normalization and ordering, `Answer.question`, `responseCount`, seeding;
 - `client` — base query error mapping, cache tags after successful and failed mutations, builder and filler
-  slices with their selectors, response view models, and page-level tests that render the real router + store
-  against a stubbed `fetch` (register; build → validate → save; fill → validate → submit → success; responses
-  summary and paging; no second save / submission after reopening a page mid-request, and its outcome shown
-  there; server field errors on fields; a late response does not
-  clear another form).
+  slices with their selectors (including the question and option limits), response view models, and page-level
+  tests that render the real router + store against a stubbed `fetch`: register; build → validate → save;
+  fill → validate → submit → success; responses summary and paging; no second save or submission after
+  reopening a page mid-request, with its outcome shown there; a fresh visit afterwards; server field errors on
+  fields; a late response does not clear another form; drag handle arming.
 
 ## Known limitations
 
