@@ -14,7 +14,8 @@ pnpm monorepo with a React + Redux Toolkit client, a GraphQL server and a shared
 
 ## Quick start
 
-**Requirements:** Node.js ≥ 20.19 and pnpm 10 (`corepack enable` picks the version pinned in `package.json`).
+Use Node.js 22.22.2+ within 22.x, 24.15.0+ within 24.x, or 26 and newer, with pnpm 10.33.0.
+If Corepack is installed, `corepack enable` picks the pnpm version pinned in `package.json`.
 
 ```bash
 pnpm install
@@ -100,14 +101,15 @@ plain TS and codegen reads it with its code-file loader). `codegen.ts` produces:
 2. `server/src/generated/resolvers.ts` — `Resolvers` typed against the shared types and the server's own
    storage records (mappers), so a resolver returning the wrong shape fails `tsc`;
 3. `client/src/api/generated.ts` — operation types plus RTK Query endpoints and hooks
-   (`typescript-rtk-query` plugin, as recommended by the RTK docs).
+   (`typescript-rtk-query` plugin, as recommended by the RTK docs). Input types and enums are imported from
+   `@forms/shared` (`importSchemaTypesFrom`), not declared again.
 
 Types are never written twice; changing the schema and running `pnpm codegen` surfaces every place that
 must change, on both sides.
 
 `shared` also holds the **validation rules**. The builder and the filler run exactly the same functions the
 server runs, so the user sees errors instantly, and the server still stays the authority. Server field errors
-use the same keys, so they map back onto fields without translation.
+use the same keys; the filler falls back to them per question, the builder shows the server's message.
 
 ### GraphQL schema
 
@@ -140,11 +142,15 @@ test gets a fresh store with predictable ids and clock.
 ### Client state
 
 - **Server state** (forms list, current form, responses) lives only in the **RTK Query cache**. Cache tags are
-  added on top of the generated endpoints in `api/formsApi.ts`: creating a form refreshes the list; submitting a
-  response refreshes that form's responses and the list's counts. Responses also refetch on window focus.
+  added on top of the generated endpoints in `api/formsApi.ts`, and mutations invalidate only when they succeed:
+  creating a form refreshes the list; submitting a response refreshes that form's responses and the form itself
+  (its list row and the single-form entry, since `responseCount` changed). Responses also refetch on window focus.
 - **Client state** lives in slices: `formBuilder` (the draft — survives navigation until saved or discarded),
   `formFiller` (answers being typed, reset when another form is opened) and `responsesView` (summary/individual
   mode and the current response).
+- **Save and submit state lives next to the draft.** The builder tracks the pending save, and the filler tracks
+  pending submissions by form ID across navigation. Fields stay disabled while their request is pending.
+  The builder clears a saved draft. The filler clears answers only when the submitted form is still current.
 - **Components hold almost no logic.** Each feature has `model/` (slice, memoized selectors, pure mappers and view
   models), `hooks/` (connect store + API and hand the UI ready values and callbacks) and `components/` (markup).
   Pages only compose features.
@@ -153,10 +159,9 @@ test gets a fresh store with predictable ids and clock.
 
 ### Typing
 
-`strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`; ESLint `no-explicit-any` as an error. No `any`
-in hand-written code, and no type assertions in application code: parsed JSON and GraphQL error payloads are
-narrowed with type guards (the one cast is the JSON helper in the server's API test). The only `any` lives in
-codegen output (`generated*`), which is excluded from linting.
+TypeScript uses `strict`, `noUncheckedIndexedAccess`, and `verbatimModuleSyntax`. ESLint rejects explicit `any`
+in source and generated files. During `pnpm codegen`, the ESLint rule replaces explicit `any` emitted by
+the upstream templates with `unknown`. Type guards narrow parsed JSON and GraphQL error payloads.
 
 ### UI
 
@@ -170,14 +175,16 @@ without horizontal scrolling (the register table turns into stacked rows).
 
 ## Tests
 
-`pnpm test` runs 45 tests:
+`pnpm test` runs the suites in all three packages.
 
 - `shared` — validation rules (dates, form definitions, answers per question type);
 - `server` — the API end to end through `yoga.fetch`: create / list / get, field errors, `NOT_FOUND`,
   answer normalization and ordering, `Answer.question`, `responseCount`, seeding;
-- `client` — base query error mapping, builder and filler slices with their selectors, response view models,
-  and page-level tests that render the real router + store against a stubbed `fetch`
-  (register, fill → validate → submit → success, responses summary and paging).
+- `client` — base query error mapping, cache tags after successful and failed mutations, builder and filler
+  slices with their selectors, response view models, and page-level tests that render the real router + store
+  against a stubbed `fetch` (register; build → validate → save; fill → validate → submit → success; responses
+  summary and paging; no second save / submission after reopening a page mid-request; a late response does not
+  clear another form).
 
 ## Known limitations
 
@@ -192,8 +199,8 @@ Everything needed to continue work on another machine or in a new AI-assistant s
 
 ### Current state
 
-- All features from the task are done and merged into `develop`; `pnpm check` and `pnpm build` pass
-  (45 tests). Verified manually in the browser, including 375 px width.
+- All features from the task are done and merged into `develop`. The main form workflow was verified
+  in the browser, including at 375 px width.
 - Repository: https://github.com/F-Andersen/google-forms-lite (`main` and `develop` are pushed).
 - Released **v1.0.0**: `release/1.0.0` merged into `main` (tag `v1.0.0`) and back into `develop`.
 - New work starts from `develop` on a `feature/*` branch.
@@ -203,13 +210,12 @@ Everything needed to continue work on another machine or in a new AI-assistant s
 ```bash
 git clone <repo-url> && cd <repo>
 git checkout develop
-corepack enable            # provides pnpm 10.33 pinned in package.json
 pnpm install               # never copy node_modules between OSes: esbuild ships per-platform binaries
-pnpm check                 # lint + typecheck + 45 tests
+pnpm check                 # lint + typecheck + tests
 pnpm dev                   # http://localhost:5173 (client) + http://localhost:4000/graphql (API)
 ```
 
-Line endings are normalized to LF via `.gitattributes`. Node ≥ 20.19 is required (Vite 8).
+Line endings are normalized to LF via `.gitattributes`.
 
 ### Workflow conventions
 
@@ -234,7 +240,7 @@ Line endings are normalized to LF via `.gitattributes`. Node ≥ 20.19 is requir
 3. `pnpm codegen`, then fix what `pnpm typecheck` reports: resolvers in `server/src/resolvers`, logic in
    `server/src/services`, cache tags and hook re-exports in `client/src/api/formsApi.ts`.
 4. Add tests: API in `server/src/app.test.ts`, UI in `client/src/pages/*.test.tsx`
-   (`renderApp` + `mockGraphql` from `client/src/test/renderApp.tsx`).
+   (`renderApp` from `client/src/test/renderApp.tsx`, `mockGraphql` from `client/src/test/mockGraphql.ts`).
 
 ### UI style guide (keep it consistent)
 
@@ -258,9 +264,10 @@ Line endings are normalized to LF via `.gitattributes`. Node ≥ 20.19 is requir
 - **`server/vitest.config.ts` aliases `graphql`** to its CommonJS build. graphql@16 has dual CJS/ESM builds;
   without the alias `GraphQLError` fails `instanceof` inside Yoga and every error becomes `INTERNAL_SERVER_ERROR`
   in tests.
-- **Codegen:** the `import-types` preset did not emit the namespace import, so `codegen.ts` uses the `add` plugin
-  (`import type * as Types from '@forms/shared'`) + `namespacedImportName`. `typescript-operations` v7 also emits
-  small duplicate input types in `client/src/api/generated.ts` — harmless.
+- **Codegen:** the `import-types` preset did not emit the namespace import, so the server output uses the `add`
+  plugin (`import type * as Types from '@forms/shared'`) + `namespacedImportName`. The client output uses
+  `importSchemaTypesFrom: '~@forms/shared'` instead: without it `typescript-operations` v7 redeclares input types
+  and enums locally; the `~` keeps the package specifier from being resolved as a relative path.
 - **Pinned versions:** TypeScript `~5.9` (typescript-eslint supports `< 6.1`, TS 7 is out of range), ESLint 9.
 - The draft mapper returns the shared `MutationCreateFormArgs` type — the generated variables type also allows a
   single object instead of a list (GraphQL list coercion), which the shared validator does not accept.
