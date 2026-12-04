@@ -129,4 +129,20 @@ describe('FormBuilderPage', () => {
     await user.type(screen.getByRole('textbox', { name: /^Question/ }), 's');
     expect(screen.queryByText('Title is reserved')).not.toBeInTheDocument();
   });
+
+  it('makes a question draggable only while the primary button is held on its handle', async () => {
+    const user = userEvent.setup();
+    renderApp('/forms/new');
+    await user.click(screen.getByRole('button', { name: '+ Text' }));
+    const handle = screen.getByTitle('Drag to reorder');
+    const item = handle.closest('li');
+
+    fireEvent.pointerDown(handle, { button: 2 });
+    expect(item).toHaveAttribute('draggable', 'false');
+
+    fireEvent.pointerDown(handle, { button: 0 });
+    expect(item).toHaveAttribute('draggable', 'true');
+    fireEvent.pointerUp(document.body);
+    expect(item).toHaveAttribute('draggable', 'false');
+  });
 });
