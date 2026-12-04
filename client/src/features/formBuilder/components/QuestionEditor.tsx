@@ -8,7 +8,7 @@ import { OptionsEditor } from './OptionsEditor';
 
 const ANSWER_PREVIEW: Partial<Record<QuestionType, string>> = {
   [QuestionType.Text]: 'Short answer text',
-  [QuestionType.Date]: 'DD / MM / YYYY',
+  [QuestionType.Date]: 'Respondent picks a date · DD / MM / YYYY',
 };
 
 export interface QuestionEditorProps {
