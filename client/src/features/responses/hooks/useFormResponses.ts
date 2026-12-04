@@ -18,7 +18,11 @@ const NO_RESPONSES: readonly FormResponse[] = [];
 export const useFormResponses = (formId: string) => {
   const dispatch = useAppDispatch();
   const formQuery = useFormQuery({ id: formId });
-  const responsesQuery = useFormResponsesQuery({ formId }, { refetchOnFocus: true });
+  // Other clients add responses: show the cached list at once, but refresh it whenever the page opens.
+  const responsesQuery = useFormResponsesQuery(
+    { formId },
+    { refetchOnMountOrArgChange: true, refetchOnFocus: true },
+  );
   const { mode, selectedIndex } = useAppSelector(responsesViewSlice.selectors.selectResponsesView);
 
   useEffect(() => {

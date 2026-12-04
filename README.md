@@ -203,7 +203,8 @@ test gets a fresh store with predictable ids and clock.
   added on top of the generated endpoints in `api/formsApi.ts`, and mutations invalidate only when they succeed:
   creating a form refreshes the list; submitting a response refreshes that form's responses and its list row
   (`responseCount`). The single-form query holds only the definition, which never changes, so nothing refetches
-  it. Responses also refetch on window focus.
+  it. Other clients change the forms list and the responses, so both refetch whenever their page opens (the
+  cached data shows meanwhile), and responses also on window focus.
 - **Client state** lives in slices: `formBuilder` (the draft — survives navigation until saved or discarded),
   `formFiller` (answers being typed, reset when another form is opened) and `responsesView` (summary/individual
   mode and the current response).
@@ -244,7 +245,8 @@ without horizontal scrolling (the register table turns into stacked rows).
   tests that render the real router + store against a stubbed `fetch`: register; build → validate → save;
   fill → validate → submit → success; responses summary and paging; no second save or submission after
   reopening a page mid-request, with its outcome shown there; a fresh visit afterwards; server field errors on
-  fields; a late response does not clear another form; drag handle arming.
+  fields; a late response does not clear another form; drag handle arming; lists refreshed when their page
+  opens again.
 
 ## Known limitations
 
