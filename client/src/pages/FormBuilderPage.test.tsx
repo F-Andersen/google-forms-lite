@@ -145,4 +145,17 @@ describe('FormBuilderPage', () => {
     fireEvent.pointerUp(document.body);
     expect(item).toHaveAttribute('draggable', 'false');
   });
+
+  it('reports a save result without the created form instead of hanging', async () => {
+    const user = userEvent.setup();
+    mockGraphql(() => ({ data: {} }));
+    renderApp('/forms/new');
+
+    await fillDraft(user);
+    await user.click(screen.getByRole('button', { name: 'Save form' }));
+
+    expect(await screen.findByText('Unexpected server response')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save form' })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: /Form title/ })).toHaveValue('Survey');
+  });
 });

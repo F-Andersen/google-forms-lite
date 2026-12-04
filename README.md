@@ -216,8 +216,9 @@ test gets a fresh store with predictable ids and clock.
 - **Components hold almost no logic.** Each feature has `model/` (slice, memoized selectors, pure mappers and view
   models), `hooks/` (connect store + API and hand the UI ready values and callbacks) and `components/` (markup).
   Pages only compose features.
-- One `graphqlBaseQuery` turns every failure (network, HTTP, GraphQL `errors`) into a typed `ApiError`, so
-  every screen shows the same loading / error + retry / empty / not-found states.
+- One `graphqlBaseQuery` turns every failure (network, HTTP, GraphQL `errors`, or a result without the field the
+  operation asked for) into a typed `ApiError`, so every screen shows the same loading / error + retry / empty /
+  not-found states, and a mutation never reports success for a malformed result.
 
 ### Typing
 
@@ -246,7 +247,7 @@ without horizontal scrolling (the register table turns into stacked rows).
   fill → validate → submit → success; responses summary and paging; no second save or submission after
   reopening a page mid-request, with its outcome shown there; a fresh visit afterwards; server field errors on
   fields; a late response does not clear another form; drag handle arming; lists refreshed when their page
-  opens again.
+  opens again; a result without the operation's field fails instead of hanging or confirming.
 
 ## Known limitations
 
