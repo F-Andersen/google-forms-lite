@@ -1,3 +1,4 @@
+import { ErrorCode } from '@forms/shared';
 import type { FieldErrors } from '@forms/shared';
 import type { SerializedError } from '@reduxjs/toolkit';
 
@@ -17,7 +18,7 @@ export interface ApiError {
 /** Error type exposed by RTK Query hooks built on our base query. */
 export type QueryError = ApiError | SerializedError;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const isApiError = (error: unknown): error is ApiError =>
@@ -49,4 +50,4 @@ export const getFieldErrors = (error: QueryError | undefined): FieldErrors =>
   isApiError(error) && error.fieldErrors ? error.fieldErrors : {};
 
 export const isNotFoundError = (error: QueryError | undefined): boolean =>
-  isApiError(error) && error.code === 'NOT_FOUND';
+  isApiError(error) && error.code === ErrorCode.NotFound;

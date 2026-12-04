@@ -1,6 +1,6 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import type { ApiError } from './apiError';
-import { isFieldErrors } from './apiError';
+import { isFieldErrors, isRecord } from './apiError';
 
 /** Shape produced by the generated endpoints: `{ document, variables }`. */
 export interface GraphqlRequest {
@@ -14,19 +14,28 @@ interface GraphqlErrorPayload {
 }
 
 interface GraphqlResponsePayload {
-  readonly data?: unknown;
+  readonly data?: Record<string, unknown> | null;
   readonly errors?: readonly GraphqlErrorPayload[];
 }
 
-const isGraphqlResponse = (value: unknown): value is GraphqlResponsePayload =>
-  typeof value === 'object' && value !== null && ('data' in value || 'errors' in value);
+const isGraphqlError = (value: unknown): value is GraphqlErrorPayload =>
+  isRecord(value) &&
+  typeof value.message === 'string' &&
+  (value.extensions === undefined || isRecord(value.extensions));
 
-const toApiError = ([first, ...rest]: readonly GraphqlErrorPayload[]): ApiError => {
-  const code = first?.extensions?.code;
-  const fieldErrors = first?.extensions?.fieldErrors;
+/** Checks the whole envelope, so the narrowed type never claims more than the payload holds. */
+const isGraphqlResponse = (value: unknown): value is GraphqlResponsePayload =>
+  isRecord(value) &&
+  (value.data === undefined || value.data === null || isRecord(value.data)) &&
+  (value.errors === undefined ||
+    (Array.isArray(value.errors) && value.errors.every(isGraphqlError)));
+
+const toApiError = (errors: readonly GraphqlErrorPayload[]): ApiError => {
+  const code = errors[0]?.extensions?.code;
+  const fieldErrors = errors[0]?.extensions?.fieldErrors;
   return {
     kind: 'graphql',
-    message: [first, ...rest].map((error) => error?.message).join('; ') || 'Request failed',
+    message: errors.map((error) => error.message).join('; ') || 'Request failed',
     ...(typeof code === 'string' && { code }),
     ...(isFieldErrors(fieldErrors) && { fieldErrors }),
   };
@@ -66,15 +75,23 @@ export const graphqlBaseQuery =
     }
 
     const payload = await readJson(response);
-    if (!isGraphqlResponse(payload)) {
+    const graphql = isGraphqlResponse(payload) ? payload : null;
+    if (graphql?.errors?.length) {
+      return { error: toApiError(graphql.errors) };
+    }
+    // Without GraphQL errors, only a successful status with `data` counts as a result:
+    // otherwise a mutation would report success although nothing was saved.
+    if (!response.ok) {
       return {
-        error: response.ok
-          ? { kind: 'parse', message: 'Unexpected server response' }
-          : { kind: 'http', status: response.status, message: `Server error (${response.status})` },
+        error: {
+          kind: 'http',
+          status: response.status,
+          message: `Server error (${response.status})`,
+        },
       };
     }
-    if (payload.errors?.length) {
-      return { error: toApiError(payload.errors) };
+    if (!graphql?.data) {
+      return { error: { kind: 'parse', message: 'Unexpected server response' } };
     }
-    return { data: payload.data };
+    return { data: graphql.data };
   };
