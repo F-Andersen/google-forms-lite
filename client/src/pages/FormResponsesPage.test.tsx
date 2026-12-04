@@ -1,5 +1,5 @@
 import { QuestionType } from '@forms/shared';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockGraphql } from '../test/mockGraphql';
@@ -96,5 +96,22 @@ describe('FormResponsesPage', () => {
     );
     renderApp('/forms/x/responses');
     expect(await screen.findByRole('heading', { name: 'Form not found' })).toBeInTheDocument();
+  });
+
+  it('shows responses submitted elsewhere when the page is opened again', async () => {
+    let current = responses.slice(0, 1);
+    mockGraphql(({ operationName }) => {
+      if (operationName === 'FormResponses') return { data: { responses: current } };
+      if (operationName === 'Forms') return { data: { forms: [] } };
+      return { data: { form } };
+    });
+    const { router } = renderApp('/forms/f1/responses');
+    expect(await screen.findByText('Ann')).toBeInTheDocument();
+
+    await act(() => router.navigate('/'));
+    // Another client submits a response while this page is closed.
+    current = responses;
+    await act(() => router.navigate('/forms/f1/responses'));
+    expect(await screen.findByText('Bob')).toBeInTheDocument();
   });
 });
