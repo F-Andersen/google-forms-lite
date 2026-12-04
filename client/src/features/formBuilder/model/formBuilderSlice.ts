@@ -1,6 +1,7 @@
 import { QuestionType, isChoiceQuestionType } from '@forms/shared';
 import { createSlice, nanoid } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import { formsApi } from '../../../api/formsApi';
 import { moveItem } from '../../../shared/lib/array';
 import type { DraftQuestion, FormBuilderState } from './types';
 
@@ -9,6 +10,7 @@ export const initialFormBuilderState: FormBuilderState = {
   description: '',
   questions: [],
   showErrors: false,
+  isSaving: false,
 };
 
 const defaultOptionLabel = (position: number) => `Option ${position}`;
@@ -18,6 +20,8 @@ const findQuestion = (state: FormBuilderState, id: string): DraftQuestion | unde
 
 /**
  * Draft of the form being created. Ids are generated in `prepare` callbacks so reducers stay pure.
+ * The save lifecycle is tracked here rather than in the component: the draft outlives the builder
+ * page, so leaving and reopening it mid-request must neither allow a second save nor keep a saved draft.
  */
 export const formBuilderSlice = createSlice({
   name: 'formBuilder',
@@ -124,9 +128,22 @@ export const formBuilderSlice = createSlice({
       return initialFormBuilderState;
     },
   },
+  extraReducers: (builder) => {
+    const { CreateForm } = formsApi.endpoints;
+    builder
+      .addMatcher(CreateForm.matchPending, (state) => {
+        state.isSaving = true;
+      })
+      .addMatcher(CreateForm.matchFulfilled, () => initialFormBuilderState)
+      .addMatcher(CreateForm.matchRejected, (state) => {
+        state.isSaving = false;
+      });
+  },
   selectors: {
     selectBuilderState: (state) => state,
     selectQuestionIds: (state) => state.questions.map((question) => question.id),
+    selectQuestionCount: (state) => state.questions.length,
+    selectIsSaving: (state) => state.isSaving,
   },
 });
 

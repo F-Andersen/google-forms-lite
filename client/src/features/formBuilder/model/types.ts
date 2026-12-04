@@ -24,6 +24,8 @@ export interface FormBuilderState {
   questions: DraftQuestion[];
   /** Validation errors are shown only after the first save attempt. */
   showErrors: boolean;
+  /** A createForm request for this draft is in flight. */
+  isSaving: boolean;
 }
 
 export interface QuestionFieldErrors {

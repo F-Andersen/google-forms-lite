@@ -10,10 +10,11 @@ export interface QuestionFieldProps {
   question: FormQuestion;
   index: number;
   error?: string;
+  disabled: boolean;
 }
 
 /** One question rendered as a fieldset with the input matching its type. */
-export const QuestionField = ({ question, index, error }: QuestionFieldProps) => {
+export const QuestionField = ({ question, index, error, disabled }: QuestionFieldProps) => {
   const field = useAnswerField(question.id);
   const id = useId();
   const legendId = `${id}-legend`;
@@ -80,7 +81,11 @@ export const QuestionField = ({ question, index, error }: QuestionFieldProps) =>
   };
 
   return (
-    <fieldset className={styles.question} data-invalid={error ? true : undefined}>
+    <fieldset
+      className={styles.question}
+      data-invalid={error ? true : undefined}
+      disabled={disabled}
+    >
       <legend id={legendId} className={styles.legend}>
         <span className={styles.number}>{formatIndex(index + 1)}</span>
         <span className={styles.questionTitle}>
