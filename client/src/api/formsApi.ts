@@ -9,16 +9,13 @@ const responsesTag = (formId: string) => ({ type: 'Response', id: formId }) as c
  * Cache policy on top of the generated endpoints. Mutations invalidate only when they succeed,
  * so a rejected request never drops or refetches cached data:
  *  - creating a form refreshes the list;
- *  - submitting a response refreshes that form's responses and the form itself, both its list row and
- *    the single-form entry, because its `responseCount` changed.
+ *  - submitting a response refreshes that form's responses and its list row (`responseCount`).
+ * The `Form` query holds only the form definition, which never changes, so it provides no tags.
  */
 export const formsApi = api.enhanceEndpoints({
   endpoints: {
     Forms: {
       providesTags: (result) => [FORM_LIST, ...(result?.forms.map(({ id }) => formTag(id)) ?? [])],
-    },
-    Form: {
-      providesTags: (_result, _error, { id }) => [formTag(id)],
     },
     FormResponses: {
       providesTags: (_result, _error, { formId }) => [responsesTag(formId)],

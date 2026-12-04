@@ -44,8 +44,6 @@ export type FormQuery = {
     id: string;
     title: string;
     description: string | null;
-    responseCount: number;
-    createdAt: string;
     questions: Array<{
       id: string;
       type: Types.QuestionType;
@@ -154,7 +152,9 @@ export const FormsDocument = new TypedDocumentString(`
 export const FormDocument = new TypedDocumentString(`
     query Form($id: ID!) {
   form(id: $id) {
-    ...FormSummary
+    id
+    title
+    description
     questions {
       ...QuestionFields
     }
@@ -169,13 +169,6 @@ export const FormDocument = new TypedDocumentString(`
     id
     label
   }
-}
-fragment FormSummary on Form {
-  id
-  title
-  description
-  responseCount
-  createdAt
 }`);
 export const CreateFormDocument = new TypedDocumentString(`
     mutation CreateForm($title: String!, $description: String, $questions: [QuestionInput!]) {

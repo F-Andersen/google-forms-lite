@@ -143,8 +143,9 @@ test gets a fresh store with predictable ids and clock.
 
 - **Server state** (forms list, current form, responses) lives only in the **RTK Query cache**. Cache tags are
   added on top of the generated endpoints in `api/formsApi.ts`, and mutations invalidate only when they succeed:
-  creating a form refreshes the list; submitting a response refreshes that form's responses and the form itself
-  (its list row and the single-form entry, since `responseCount` changed). Responses also refetch on window focus.
+  creating a form refreshes the list; submitting a response refreshes that form's responses and its list row
+  (`responseCount`). The single-form query holds only the definition, which never changes, so nothing refetches
+  it. Responses also refetch on window focus.
 - **Client state** lives in slices: `formBuilder` (the draft — survives navigation until saved or discarded),
   `formFiller` (answers being typed, reset when another form is opened) and `responsesView` (summary/individual
   mode and the current response).
