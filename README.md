@@ -203,7 +203,8 @@ test gets a fresh store with predictable ids and clock.
   added on top of the generated endpoints in `api/formsApi.ts`, and mutations invalidate only when they succeed:
   creating a form refreshes the list; submitting a response refreshes that form's responses and its list row
   (`responseCount`). The single-form query holds only the definition, which never changes, so nothing refetches
-  it. Responses also refetch on window focus.
+  it. Other clients change the forms list and the responses, so both refetch whenever their page opens (the
+  cached data shows meanwhile), and responses also on window focus.
 - **Client state** lives in slices: `formBuilder` (the draft — survives navigation until saved or discarded),
   `formFiller` (answers being typed, reset when another form is opened) and `responsesView` (summary/individual
   mode and the current response).
@@ -215,8 +216,9 @@ test gets a fresh store with predictable ids and clock.
 - **Components hold almost no logic.** Each feature has `model/` (slice, memoized selectors, pure mappers and view
   models), `hooks/` (connect store + API and hand the UI ready values and callbacks) and `components/` (markup).
   Pages only compose features.
-- One `graphqlBaseQuery` turns every failure (network, HTTP, GraphQL `errors`) into a typed `ApiError`, so
-  every screen shows the same loading / error + retry / empty / not-found states.
+- One `graphqlBaseQuery` turns every failure (network, HTTP, GraphQL `errors`, or a result without the field the
+  operation asked for) into a typed `ApiError`, so every screen shows the same loading / error + retry / empty /
+  not-found states, and a mutation never reports success for a malformed result.
 
 ### Typing
 
@@ -244,7 +246,8 @@ without horizontal scrolling (the register table turns into stacked rows).
   tests that render the real router + store against a stubbed `fetch`: register; build → validate → save;
   fill → validate → submit → success; responses summary and paging; no second save or submission after
   reopening a page mid-request, with its outcome shown there; a fresh visit afterwards; server field errors on
-  fields; a late response does not clear another form; drag handle arming.
+  fields; a late response does not clear another form; drag handle arming; lists refreshed when their page
+  opens again; a result without the operation's field fails instead of hanging or confirming.
 
 ## Known limitations
 

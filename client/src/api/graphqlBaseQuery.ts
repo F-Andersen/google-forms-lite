@@ -8,6 +8,15 @@ export interface GraphqlRequest {
   readonly variables?: unknown;
 }
 
+/** Per-endpoint options (`extraOptions` in the endpoint definition). */
+export interface GraphqlExtraOptions {
+  /**
+   * Checks the operation's own result. The envelope check cannot tell whether `data` holds the
+   * field the operation asked for, and a mutation must not report success without it.
+   */
+  readonly isResult?: (data: Record<string, unknown>) => boolean;
+}
+
 interface GraphqlErrorPayload {
   readonly message: string;
   readonly extensions?: Record<string, unknown>;
@@ -55,8 +64,8 @@ const readJson = async (response: Response): Promise<unknown> => {
  * so components never deal with raw transport errors.
  */
 export const graphqlBaseQuery =
-  ({ url }: { url: string }): BaseQueryFn<GraphqlRequest, unknown, ApiError> =>
-  async ({ document, variables }, { signal }) => {
+  ({ url }: { url: string }): BaseQueryFn<GraphqlRequest, unknown, ApiError, GraphqlExtraOptions> =>
+  async ({ document, variables }, { signal }, extraOptions) => {
     let response: Response;
     try {
       response = await fetch(url, {
@@ -90,8 +99,9 @@ export const graphqlBaseQuery =
         },
       };
     }
-    if (!graphql?.data) {
+    const data = graphql?.data;
+    if (!data || extraOptions?.isResult?.(data) === false) {
       return { error: { kind: 'parse', message: 'Unexpected server response' } };
     }
-    return { data: graphql.data };
+    return { data };
   };

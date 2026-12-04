@@ -6,7 +6,10 @@ const EMPTY: readonly FormListItem[] = [];
 
 /** Forms list for the home page plus derived totals. */
 export const useFormsOverview = () => {
-  const { data, error, isLoading, isFetching, refetch } = useFormsQuery();
+  // Other clients add forms and responses: refresh the cached list whenever the register opens.
+  const { data, error, isLoading, isFetching, refetch } = useFormsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
   const forms = data?.forms ?? EMPTY;
 
   return {

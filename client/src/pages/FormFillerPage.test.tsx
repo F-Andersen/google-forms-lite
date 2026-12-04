@@ -218,4 +218,19 @@ describe('FormFillerPage', () => {
     });
     expect(screen.getByRole('textbox', { name: /Comment/ })).toHaveValue('Kept');
   });
+
+  it('does not confirm a submission whose result is missing', async () => {
+    const user = userEvent.setup();
+    mockGraphql(({ operationName }) =>
+      operationName === 'SubmitResponse' ? { data: {} } : { data: { form } },
+    );
+    renderApp('/forms/f1/fill');
+
+    await user.type(await screen.findByRole('textbox', { name: /Name/ }), 'Ann');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(await screen.findByText('Unexpected server response')).toBeInTheDocument();
+    expect(screen.queryByText('Form submitted successfully. Thank you!')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Ann');
+  });
 });

@@ -1,6 +1,6 @@
 {
   "name": "google-forms-lite",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Simplified Google Forms clone: React + Redux Toolkit client, GraphQL server, shared typed contract",
   "type": "module",

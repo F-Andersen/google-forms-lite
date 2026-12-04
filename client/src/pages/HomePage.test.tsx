@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockGraphql } from '../test/mockGraphql';
 import { renderApp } from '../test/renderApp';
@@ -58,5 +58,19 @@ describe('HomePage', () => {
     renderApp('/');
     expect(await screen.findByRole('alert')).toHaveTextContent('Boom');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  it('shows response counts from other clients when the register is opened again', async () => {
+    let current = forms;
+    mockGraphql(() => ({ data: { forms: current } }));
+    const { router } = renderApp('/');
+    await screen.findByText('Offsite survey');
+    expect(screen.getByLabelText('Totals')).toHaveTextContent(/Responses\s*4/);
+
+    await act(() => router.navigate('/forms/new'));
+    // Another client submits a response while the register is closed.
+    current = forms.map((form) => (form.id === 'f1' ? { ...form, responseCount: 2 } : form));
+    await act(() => router.navigate('/'));
+    await waitFor(() => expect(screen.getByLabelText('Totals')).toHaveTextContent(/Responses\s*5/));
   });
 });

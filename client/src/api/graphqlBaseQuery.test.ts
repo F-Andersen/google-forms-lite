@@ -96,4 +96,18 @@ describe('graphqlBaseQuery', () => {
       error: { kind: 'parse', message: 'Unexpected server response' },
     });
   });
+
+  it("fails when data lacks the endpoint's own result", async () => {
+    const hasForms = (data: Record<string, unknown>) => Array.isArray(data.forms);
+
+    mockFetch(json({ data: {} }));
+    await expect(query(request, api, { isResult: hasForms })).resolves.toEqual({
+      error: { kind: 'parse', message: 'Unexpected server response' },
+    });
+
+    mockFetch(json({ data: { forms: [] } }));
+    await expect(query(request, api, { isResult: hasForms })).resolves.toEqual({
+      data: { forms: [] },
+    });
+  });
 });
