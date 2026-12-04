@@ -11,7 +11,7 @@ const sharedScalars = {
   DateTime: 'string',
 };
 
-/** Generated server/client code references the shared base types through this namespace. */
+/** Generated resolver signatures reference the shared base types through this namespace. */
 const sharedTypesImport = "import type * as Types from '@forms/shared';";
 
 const config: CodegenConfig = {
@@ -49,12 +49,11 @@ const config: CodegenConfig = {
     },
     'client/src/api/generated.ts': {
       documents: 'client/src/api/graphql/**/*.graphql',
-      plugins: [
-        { add: { content: sharedTypesImport } },
-        'typescript-operations',
-        'typescript-rtk-query',
-      ],
+      plugins: ['typescript-operations', 'typescript-rtk-query'],
       config: {
+        // Input types and enums come from the shared package instead of being redeclared here.
+        // The leading "~" keeps the package specifier as is instead of resolving it as a path.
+        importSchemaTypesFrom: '~@forms/shared',
         namespacedImportName: 'Types',
         useTypeImports: true,
         enumsAsConst: true,
@@ -69,7 +68,8 @@ const config: CodegenConfig = {
     },
   },
   hooks: {
-    afterAllFileWrite: ['prettier --write'],
+    // Apply the generated files' lint rule before formatting the output.
+    afterAllFileWrite: ['eslint --fix', 'prettier --write'],
   },
 };
 
